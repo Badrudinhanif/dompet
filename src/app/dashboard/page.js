@@ -11,6 +11,28 @@ export default function Dashboard() {
 
   useEffect(() => {
     checkUserAndFetchData();
+    // 2. PASANG RADAR REAL-TIME
+    const channel = supabase
+      .channel('schema-db-changes') // Beri nama bebas untuk salurannya
+      .on(
+        'postgres_changes', 
+        { 
+          event: '*', // Pantau semua kejadian: INSERT, UPDATE, DELETE
+          schema: 'public', 
+          table: 'transactions' 
+        }, 
+        (payload) => {
+          console.log('Ada perubahan data dari WhatsApp/Web:', payload);
+          // Setiap ada perubahan, suruh mesin menarik data ulang secara otomatis
+          checkUserAndFetchData(); 
+        }
+      )
+      .subscribe();
+
+    // 3. BERSIHKAN RADAR SAAT HALAMAN DITUTUP
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const checkUserAndFetchData = async () => {
